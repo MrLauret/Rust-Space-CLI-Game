@@ -1,7 +1,6 @@
 use crate::models::nave::Nave;
 use crate::models::planeta::Planeta;
 use crate::utils::consola;
-use crate::models::informes::{MisionInfo, EventInfo};
 use std::{io};
 use serde::{Serialize, Deserialize};
 
@@ -12,9 +11,8 @@ const MENU_TEXT: &str =
 3. Consultar destino
 4. Consultar planetas
 5. Informe de la misión
-6. Informe de eventos
-7. Guardar partida
-8. Cargar partida
+6. Guardar partida
+7. Cargar partida
 0. Salir
 ";
 
@@ -22,8 +20,6 @@ const MENU_TEXT: &str =
 pub struct GameState {
     pub nave: Nave,
     pub planetas: Vec<Planeta>,
-    pub mision_info: MisionInfo,
-    pub event_info: EventInfo
 }
 
 impl GameState {
@@ -31,8 +27,6 @@ impl GameState {
         GameState {
             nave: Nave::new(),
             planetas: Planeta::start(),
-            mision_info: MisionInfo::new(),
-            event_info: EventInfo::new()
         }
     }
 
@@ -59,6 +53,7 @@ impl GameState {
                 0 => {println!("===Mision Cancelada==="); break}
                 1 => {self.nave.ver_estado()}
                 2 => {self.nave.ver_tripulacion();}
+                6 => {self.nave.informe_mision();}
                 7 => {self.guardar_datos();}
                 8 => {self.cargar_into();}
                 _ => {

@@ -3,6 +3,7 @@ use crate::models::tripulante::Estado as EstadoTripulante;
 use crate::utils::consola::{enter_para_continuar, limpiar_consola};
 use serde::{Serialize, Deserialize};
 use std::{io, vec};
+use crate::models::informes::{Informe, MisionInfo};
 
 #[derive(Serialize, Deserialize, Debug)]
 pub enum Estado {
@@ -33,7 +34,8 @@ pub struct Nave {
     pub tripulantes: Tripulacion,
     pub estado_general: Estado,
     pub dia: u32,
-    pub lista_tareas: Vec<Tarea>
+    pub lista_tareas: Vec<Tarea>,
+    pub mision_info: MisionInfo,
 }
 
 impl Nave {
@@ -48,7 +50,8 @@ impl Nave {
             tripulantes: Nave::comienzo_tripulacion(),
             estado_general: Estado::Bueno,
             dia: 1,
-            lista_tareas: Vec::new()
+            lista_tareas: Vec::new(),
+            mision_info: MisionInfo::new(),
         }
     }
 
@@ -73,6 +76,12 @@ impl Nave {
 
     pub fn añadir_tarea(&mut self, tarea: Tarea) {
         self.lista_tareas.push(tarea);
+    }
+
+    pub fn informe_mision(&self) {
+        limpiar_consola();
+        self.mision_info.leer();
+        enter_para_continuar();
     }
 
     pub fn ver_tripulacion(&mut self) {
