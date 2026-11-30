@@ -7,7 +7,7 @@ use serde::{Serialize, Deserialize};
 
 const MENU_TEXT: &str =
 "===== MISSION CONTROL =====
-1. Ver estado de la nave
+1. Ver informe nave
 2. Ver tripulación
 3. Consultar destino
 4. Consultar planetas

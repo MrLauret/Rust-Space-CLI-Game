@@ -115,13 +115,13 @@ impl Nave {
 
             let tiempo_curación: u32;
             if hay_medico {
-                "1. Curar (2 días, hay médico)";
+                println!("\n1. Curar (2 días, hay médico)");
                 tiempo_curación = 2;
             } else {
-                "1. Curar (5 días, no hay médico)";
+                println!("\n1. Curar (5 días, no hay médico)");
                 tiempo_curación = 5;
             };
-            println!("\n0. Salir");
+            println!("0. Salir");
 
             io::stdin()
                 .read_line(&mut input)
@@ -139,6 +139,12 @@ impl Nave {
             match input_fixed {
                 0 => {limpiar_consola(); return;}
                 1 => {
+                        if tripulate.salud == 100 {
+                            println!("El tripulante no puede ser curado (salud 100%)");
+                            enter_para_continuar();
+                            limpiar_consola();
+                            return;
+                        }
                         let dia_objetivo = self.dia + tiempo_curación;
                         tarea = Some(Tarea::Curar {
                             nombre: tripulate.nombre.clone(),
