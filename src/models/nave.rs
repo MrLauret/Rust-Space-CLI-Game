@@ -1,8 +1,8 @@
-use crate::models::tripulante::{Rol, Tripulante, Tripulacion};
+use crate::models::tripulante::{Tripulacion};
 use crate::models::tripulante::Estado as EstadoTripulante;
 use crate::utils::consola::{enter_para_continuar, limpiar_consola};
 use serde::{Serialize, Deserialize};
-use std::{io, vec};
+use std::{io};
 use crate::models::informes::{Informe, MisionInfo};
 
 #[derive(Serialize, Deserialize, Debug)]
@@ -18,17 +18,18 @@ pub enum Escudo {
     Desactivado
 }
 
-#[derive(Serialize, Deserialize, Debug)]
+#[derive(Serialize, Deserialize, Debug, Clone)]
 pub enum Tarea {
-    Curar {nombre: String, dia:u32}
+    Curar {nombre: String, dia:u32},
+    Reparar {dia:u32}
 }
 
 #[derive(Serialize, Deserialize, Debug)]
 pub struct Nave {
     pub combustible: u8,
-    pub oxigeno: u8,
-    pub energia: u8,
     pub integridad: u8,
+    pub metal: u32,
+    pub alimento: u32,
     pub escudos: Escudo,
     pub distancia_al_destino: u32,
     pub tripulantes: Tripulacion,
@@ -42,12 +43,12 @@ impl Nave {
     pub fn new() -> Nave {
         Nave {
             combustible: 100,
-            oxigeno: 100,
-            energia: 100,
             integridad: 100,
+            metal: 0,
+            alimento: 100,
             escudos: Escudo::Operativo,
             distancia_al_destino: 0,
-            tripulantes: Nave::comienzo_tripulacion(),
+            tripulantes: Tripulacion::comienzo_tripulacion(),
             estado_general: Estado::Bueno,
             dia: 1,
             lista_tareas: Vec::new(),
@@ -55,23 +56,42 @@ impl Nave {
         }
     }
 
-    pub fn comienzo_tripulacion() -> Tripulacion {
-        Tripulacion { tripulacion: vec![
-            Tripulante::from(String::from("Médico Medicalez"), 1, Rol::Medico),
-            Tripulante::from(String::from("John I. Gieneria"), 2, Rol::Ingeniero),
-            Tripulante::from(String::from("Doctor Zomboss"), 3, Rol::Capitan),
-        ]}
-    }
-
     pub fn ver_estado(&self) {
         limpiar_consola();
         println!("===ESTADO DE LA NAVE===");
-        println!("+Escudos:        {}", self.escudos);
-        println!("+Combustible:    {}", self.combustible);
-        println!("+Oxigeno:        {}", self.oxigeno);
-        println!("+Integridad:     {}", self.integridad);
-        println!("+Estado general: {}\n", self.estado_general);
-        enter_para_continuar()
+        println!("-Escudos:        {}", self.escudos);
+        println!("-Combustible:    {}", self.combustible);
+        println!("-Alimento:       {}", self.alimento);
+        println!("-Metal:          {}", self.metal);
+        println!("-Integridad:     {}", self.integridad);
+        println!("-Estado general: {}\n", self.estado_general);
+        
+        println!("1. Reparar nave (2 días, hay ingeniero)");
+        println!("2. Salir");
+
+        let mut input = String::new();
+        
+        io::stdin()
+            .read_line(&mut input)
+            .expect("Fallo al leer");
+
+        let input_fixed: u32 = match input.trim().parse() {
+            Err(_) => {
+                println!("- Solo se aceptan números");
+                enter_para_continuar();
+                return;
+            }
+            Ok(v) => v
+        };
+
+        match input_fixed {
+            0 => {return}
+            1 => {}
+            _ => {
+                println!("Opción no valida");
+                return
+            }
+        }
     }
 
     pub fn añadir_tarea(&mut self, tarea: Tarea) {
@@ -80,6 +100,7 @@ impl Nave {
 
     pub fn informe_mision(&self) {
         limpiar_consola();
+        println!("===Informe Mision===");
         self.mision_info.leer();
         enter_para_continuar();
     }
@@ -88,9 +109,11 @@ impl Nave {
         limpiar_consola();
         println!("===TRIPULACION===");
         let mut input = String::new();
-        for tripulante in self.tripulantes.tripulacion.iter() {
-            println!("{}. {}", tripulante.id, tripulante.nombre);
-        }
+        
+        println!("{}. {}", self.tripulantes.medico.id, self.tripulantes.medico.nombre);
+        println!("{}. {}", self.tripulantes.ingeniero.id, self.tripulantes.ingeniero.nombre);
+        println!("{}. {}", self.tripulantes.capitan.id, self.tripulantes.capitan.nombre);
+
         println!("0. Salir");
         println!("Escribe su id para ver al tripulante");
 
@@ -109,68 +132,95 @@ impl Nave {
 
         limpiar_consola();
         let mut input = String::new();
-        let hay_medico = self.tripulantes.check_medico();
-        let mut tarea: Option<Tarea> = None;
+        let tarea: Option<Tarea>;
+        let tripulante = match input_fixed {
+            1 => &self.tripulantes.medico,
+            2 => &self.tripulantes.ingeniero,
+            3 => &self.tripulantes.capitan,
+            _ => {
+                println!("-No se encontró tripulante");
+                enter_para_continuar();
+                return;
+            }
+        };
 
-        for tripulate in self.tripulantes.tripulacion.iter_mut() {
-            if tripulate.id != input_fixed {continue;}
-            
-            println!("==={}===", tripulate.nombre.to_uppercase());
-            println!("-{}", tripulate.rol);
-            println!("-{}", tripulate.estado);
-            println!("-{}\n", tripulate.salud);
-            println!("Curar un tripulante lo incapacita por el tiempo que tome en ser curado");
-            println!("Solo puedes curar a un tripulante a la vez");
+        println!("==={}===", tripulante.nombre.to_uppercase());
+        println!("-{}", tripulante.rol);
+        println!("-{}", tripulante.estado);
+        println!("Curar un tripulante lo incapacita por el tiempo que tome en ser curado");
+        println!("Solo puedes curar a un tripulante a la vez");
 
-            let tiempo_curación: u32;
-            if hay_medico {
+        let tiempo_curación: u32;
+        match self.tripulantes.medico.estado {
+            EstadoTripulante::Activo => {
                 println!("\n1. Curar (2 días, hay médico)");
                 tiempo_curación = 2;
-            } else {
+            },
+            EstadoTripulante::Incapacitado => {
                 println!("\n1. Curar (5 días, no hay médico)");
                 tiempo_curación = 5;
-            };
-            println!("0. Salir");
-
-            io::stdin()
-                .read_line(&mut input)
-                .expect("Fallo al leer");
-
-            let input_fixed: u32 = match input.trim().parse() {
-                Err(_) => {
-                    println!("- Solo se aceptan números");
-                    enter_para_continuar();
-                    return;
-                }
-                Ok(v) => v
-            };
-
-            match input_fixed {
-                0 => {limpiar_consola(); return;}
-                1 => {
-                        if tripulate.salud == 100 {
-                            println!("El tripulante no puede ser curado (salud 100%)");
-                            enter_para_continuar();
-                            limpiar_consola();
-                            return;
-                        }
-                        let dia_objetivo = self.dia + tiempo_curación;
-                        tarea = Some(Tarea::Curar {
-                            nombre: tripulate.nombre.clone(),
-                            dia: dia_objetivo
-                        });
-                        tripulate.estado = EstadoTripulante::Incapacitado;
-                        println!("-El tripulante {} será curado el día {}", tripulate.nombre, dia_objetivo);
-                        enter_para_continuar();
-                        limpiar_consola();
-                        break;
-                }
-                _ => {
-                    println!("-Escribe una opción válida");
-                    return;
-                }
+            },
+            EstadoTripulante::Ocupado => {
+                println!("\n1. Curar (5 días, no hay médico)");
+                tiempo_curación = 5;
             }
         }
+        println!("0. Salir");
+
+        io::stdin()
+            .read_line(&mut input)
+            .expect("Fallo al leer");
+
+        let input_fixed: u32 = match input.trim().parse() {
+            Err(_) => {
+                println!("- Solo se aceptan números");
+                enter_para_continuar();
+                return;
+            }
+            Ok(v) => v
+        };
+
+        match input_fixed {
+            0 => {limpiar_consola(); return;}
+            1 => {
+                if tripulante.estado == EstadoTripulante::Activo {
+                    println!("El tripulante no puede ser curado (estado activo)");
+                    enter_para_continuar();
+                    limpiar_consola();
+                    return;
+                }
+                for entrada in self.lista_tareas.clone() {
+                    let Tarea::Curar {nombre, ..} = entrada else {
+                        continue
+                    };
+                    if nombre == tripulante.nombre {
+                        println!("-No se puede curar a un tripulante siendo curado");
+                        enter_para_continuar();
+                        return;
+                    }
+                }
+
+                let dia_objetivo = self.dia + tiempo_curación;
+                tarea = Some(Tarea::Curar {
+                    nombre: tripulante.nombre.clone(),
+                    dia: dia_objetivo
+                });
+                println!("-El tripulante {} será curado el día {}", tripulante.nombre, dia_objetivo);
+                match tripulante.id {
+                    1 => self.tripulantes.medico.estado = EstadoTripulante::Incapacitado,
+                    2 => self.tripulantes.ingeniero.estado = EstadoTripulante::Incapacitado,
+                    3 => self.tripulantes.capitan.estado = EstadoTripulante::Incapacitado,
+                    _ => panic!()
+                }
+                enter_para_continuar();
+                limpiar_consola();
+            }
+            _ => {
+                println!("-Escribe una opción válida");
+                return;
+            }
+        }
+        
         if let Some(t) = tarea {
             self.añadir_tarea(t);
         }

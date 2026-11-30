@@ -5,7 +5,7 @@ use std::{io};
 use serde::{Serialize, Deserialize};
 
 const MENU_TEXT: &str =
-"===== MISSION CONTROL =====
+"
 1. Ver informe nave
 2. Ver tripulación
 3. Consultar destino
@@ -33,7 +33,10 @@ impl GameState {
     pub fn start(&mut self) {
         consola::limpiar_consola();
         loop {
+            println!("===== MISSION CONTROL =====\n");
+            println!("Dia {}", self.nave.dia);
             println!("{MENU_TEXT}");
+            
             let mut input = String::new();
             
             io::stdin()
@@ -53,9 +56,9 @@ impl GameState {
                 0 => {println!("===Mision Cancelada==="); break}
                 1 => {self.nave.ver_estado()}
                 2 => {self.nave.ver_tripulacion();}
-                6 => {self.nave.informe_mision();}
-                7 => {self.guardar_datos();}
-                8 => {self.cargar_into();}
+                5 => {self.nave.informe_mision();}
+                6 => {self.guardar_datos();}
+                7 => {self.cargar_into();}
                 _ => {
                     println!("-Escribe un número válido-");
                     consola::enter_para_continuar();

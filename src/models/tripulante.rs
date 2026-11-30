@@ -22,13 +22,14 @@ pub struct Tripulante {
     pub nombre: String,
     pub id: u32,
     pub rol: Rol,
-    pub salud: u8,
     pub estado: Estado
 }
 
 #[derive(Serialize, Deserialize, Debug)]
 pub struct Tripulacion {
-    pub tripulacion: Vec<Tripulante>,
+    pub medico: Tripulante,
+    pub ingeniero: Tripulante,
+    pub capitan: Tripulante
 }
 
 impl Display for Rol {
@@ -60,31 +61,21 @@ impl Tripulante {
             nombre: nombre,
             id: id,
             rol: rol,
-            salud: 100,
             estado: Estado::Activo,
         }
     }
 
     pub fn curar(&mut self) {
-        self.salud = 100;
         self.estado = Estado::Activo
     }
 }
 
 impl Tripulacion {
-    pub fn new() -> Self {
-        Tripulacion { tripulacion: Vec::new() }
-    }
-
-    pub fn buscar_tripulante(&self, nombre:String) -> Option<&Tripulante>  {
-        self.tripulacion.iter().find(|t| t.nombre == nombre)
-    }
-
-    pub fn check_medico(&self) -> bool {
-        let medico = self.buscar_tripulante("Médico Medicalez".to_string()).unwrap();
-        if medico.estado == Estado::Activo {
-            return true;
+    pub fn comienzo_tripulacion() -> Self {
+        Tripulacion { 
+            medico: Tripulante::from(String::from("Médico Medicalez"), 1, Rol::Medico),
+            ingeniero: Tripulante::from(String::from("John I. Gieneria"), 2, Rol::Ingeniero),
+            capitan: Tripulante::from(String::from("Doctor Zomboss"), 3, Rol::Capitan),
         }
-        false
     }
 }
