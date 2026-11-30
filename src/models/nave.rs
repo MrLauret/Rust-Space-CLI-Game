@@ -65,9 +65,21 @@ impl Nave {
         println!("-Metal:          {}", self.metal);
         println!("-Integridad:     {}", self.integridad);
         println!("-Estado general: {}\n", self.estado_general);
-        
-        println!("1. Reparar nave (2 días, hay ingeniero)");
-        println!("2. Salir");
+
+        match self.tripulantes.ingeniero.estado {
+            EstadoTripulante::Ocupado => {
+                println!("-El ingeniero está reparando");
+                enter_para_continuar();
+                return
+            }
+            EstadoTripulante::Activo => {
+                println!("1. Reparar nave, 50 de metal (2 días, hay ingeniero)");
+            }
+            EstadoTripulante::Incapacitado => {
+                println!("1. Reparar nave, 75 de metal (5 días, no hay ingeniero)")
+            }
+        }
+        println!("0. Salir");
 
         let mut input = String::new();
         
