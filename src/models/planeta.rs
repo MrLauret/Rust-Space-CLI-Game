@@ -45,7 +45,7 @@ impl Planeta {
             temperatura: Temperatura::random(),
             atmosfera: Atmosfera::random(),
             radiación: Radiacion::random(),
-            distancia: rng.random_range(500..10000),
+            distancia: rng.random_range(1..6),
             recursos: Recurso::random(),
             riesgo: rng.random_range(0..100)
         }

@@ -1,5 +1,5 @@
 use crate::models::tripulante::{Tripulacion};
-use crate::models::tripulante::Estado as EstadoTripulante;
+use crate::models::tripulante::Estado::{self as EstadoTripulante};
 use crate::utils::consola::{enter_para_continuar, limpiar_consola};
 use serde::{Serialize, Deserialize};
 use std::{io};
@@ -56,7 +56,7 @@ impl Nave {
         }
     }
 
-    pub fn ver_estado(&self) {
+    pub fn ver_estado(&mut self) {
         limpiar_consola();
         println!("===ESTADO DE LA NAVE===");
         println!("-Escudos:        {}", self.escudos);
@@ -97,10 +97,31 @@ impl Nave {
         };
 
         match input_fixed {
-            0 => {return}
-            1 => {}
+            0 => {limpiar_consola(); return}
+            1 => {
+                if self.tripulantes.ingeniero.estado == EstadoTripulante::Ocupado {
+                    println!("-El ingeniero ya está reparando");
+                    enter_para_continuar();
+                    limpiar_consola();
+                    return;
+                }
+                let (dia, metal) = if self.tripulantes.ingeniero.estado == EstadoTripulante::Incapacitado {
+                    (5, 75)
+                } else {
+                    (2, 50)
+                };
+                if metal > self.metal {
+                    println!("-No tienes metal suficiente para reparar");
+                    enter_para_continuar();
+                    return;
+                }
+                self.metal -= metal;
+                self.añadir_tarea(Tarea::Reparar { dia: dia });
+            }
             _ => {
                 println!("Opción no valida");
+                enter_para_continuar();
+                limpiar_consola();
                 return
             }
         }
