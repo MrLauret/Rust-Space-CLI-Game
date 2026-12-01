@@ -119,7 +119,7 @@ impl Recurso {
         loop {
             count += 1;
 
-            if count == 2 {
+            if count == 4 {
                 return vec;
             }
 
@@ -129,8 +129,9 @@ impl Recurso {
                 _ => vec.push(Recurso::Combustible),
             }
 
-            match rng.random_range(0..2) {
-                0 => {return vec},
+            match rng.random_range(0..=2) {
+                0 => {return vec}
+                1 => {return vec}
                 _ => {continue}
             }
         }

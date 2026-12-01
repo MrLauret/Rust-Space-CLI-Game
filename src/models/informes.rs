@@ -24,7 +24,7 @@ pub trait Informe {
 
     fn leer(&self) {
         for entrada in self.informe() {
-            println!("{}. {}", entrada.fecha, entrada.descripcion)
+            println!("Día {}. {}", entrada.fecha, entrada.descripcion)
         }
     }
 }

@@ -6,6 +6,5 @@ use services::game_state::GameState;
 
 fn main() {
     let mut game = GameState::new();
-    
     game.start();
 }

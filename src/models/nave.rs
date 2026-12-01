@@ -3,6 +3,7 @@ use crate::models::tripulante::Estado::{self as EstadoTripulante};
 use crate::utils::consola::{enter_para_continuar, limpiar_consola};
 use serde::{Serialize, Deserialize};
 use std::{io};
+use std::{io::{Write}, time::Duration};
 use crate::models::informes::{Informe, MisionInfo};
 
 #[derive(Serialize, Deserialize, Debug)]
@@ -30,6 +31,7 @@ pub struct Nave {
     pub integridad: u8,
     pub metal: u32,
     pub alimento: u32,
+    pub dias_sin_comer: u32,
     pub escudos: Escudo,
     pub distancia_al_destino: u32,
     pub id_destino: u32,
@@ -47,6 +49,7 @@ impl Nave {
             integridad: 100,
             metal: 0,
             alimento: 100,
+            dias_sin_comer: 0,
             escudos: Escudo::Operativo,
             distancia_al_destino: 0,
             id_destino: 0,
@@ -56,6 +59,47 @@ impl Nave {
             lista_tareas: Vec::new(),
             mision_info: MisionInfo::new(),
         }
+    }
+
+    fn comer(&mut self) {
+        if self.alimento == 0 {
+            self.dias_sin_comer += 1;
+            return;
+        }
+        let hambre_tripulantes = rand::random_range(15..=30);
+        if self.alimento < hambre_tripulantes {
+            self.alimento = 0;
+            self.dias_sin_comer = 0
+        } else {
+            self.alimento -= hambre_tripulantes;
+            self.dias_sin_comer = 0
+        }
+    }
+
+    pub fn dormir(&mut self) {
+        limpiar_consola();
+        print!("Durmiendo\n");
+        io::stdout().flush().unwrap();
+        for _ in 0..3 {
+            std::thread::sleep(Duration::from_secs(1));
+            print!(". ");
+            io::stdout().flush().unwrap();
+        }
+        std::thread::sleep(Duration::from_secs(1));
+        limpiar_consola();
+        self.dia += 1;
+        if self.distancia_al_destino != 0 {
+            self.distancia_al_destino -= 1;
+        }
+        self.comer();
+    }
+
+    pub fn consultar_destino(&self) {
+        limpiar_consola();
+        println!("===DESTINO MISION===");
+        println!("-Dia de llegada:             {}", self.dia + self.distancia_al_destino);
+        println!("-Dias restantes para llegar: {}", self.distancia_al_destino);
+        enter_para_continuar();
     }
 
     pub fn ver_estado(&mut self) {
@@ -149,7 +193,7 @@ impl Nave {
         println!("{}. {}", self.tripulantes.ingeniero.id, self.tripulantes.ingeniero.nombre);
         println!("{}. {}", self.tripulantes.capitan.id, self.tripulantes.capitan.nombre);
 
-        println!("0. Salir");
+        println!("\n0. Salir");
         println!("Escribe su id para ver al tripulante");
 
         io::stdin()

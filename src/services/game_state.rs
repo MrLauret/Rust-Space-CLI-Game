@@ -1,18 +1,19 @@
 use crate::{models::{informes::Informe, nave::Nave}, utils::consola::{enter_para_continuar, limpiar_consola}};
 use crate::models::planeta::Planeta;
 use crate::utils::consola;
-use std::{io};
+use std::{io::{self}};
 use serde::{Serialize, Deserialize};
 
 const MENU_TEXT: &str =
 "
-1. Ver informe nave
-2. Ver tripulación
-3. Consultar destino
-4. Consultar planetas
-5. Informe de la misión
-6. Guardar partida
-7. Cargar partida
+1. Dormir
+2. Ver informe nave
+3. Ver tripulación
+4. Consultar destino
+5. Consultar planetas
+6. Informe de la misión
+7. Guardar partida
+8. Cargar partida
 0. Salir
 ";
 
@@ -27,6 +28,55 @@ impl GameState {
         GameState {
             nave: Nave::new(),
             planetas: Planeta::start(),
+        }
+    }
+
+    pub fn start(&mut self) {
+        loop {
+            consola::limpiar_consola();
+            println!("===== MISSION CONTROL =====\n");
+            println!("Dia {}", self.nave.dia);
+
+            if self.nave.dias_sin_comer == 3 {
+                println!("LOS TRIPULANTES MURIERON POR FALTA DE ALIMENTO");
+                println!("La misión duró {} días", self.nave.dia);
+                enter_para_continuar();
+                break;
+            }
+
+            println!("{MENU_TEXT}");
+            
+            let mut input = String::new();
+            
+            io::stdin()
+                .read_line(&mut input)
+                .expect("Fallo al leer");
+
+            let input_sano: u32 = match input.trim().parse() {
+                Ok(i) => i,
+                Err(_) => {
+                    println!("-Escribe un número válido-");
+                    consola::enter_para_continuar();
+                    continue;
+                }
+            };
+
+            match input_sano {
+                0 => {println!("===Mision Cancelada==="); break}
+                1 => {self.nave.dormir()}
+                2 => {self.nave.ver_estado()}
+                3 => {self.nave.ver_tripulacion()}
+                4 => {self.nave.consultar_destino()}
+                5 => {self.ver_planetas()}
+                6 => {self.nave.informe_mision()}
+                7 => {self.guardar_datos()}
+                8 => {self.cargar_into()}
+                _ => {
+                    println!("-Escribe un número válido-");
+                    consola::enter_para_continuar();
+                    continue
+                }
+            }
         }
     }
 
@@ -99,7 +149,7 @@ impl GameState {
             };
 
             match input_sano {
-                0 => {self.ver_planetas();}
+                0 => {continue;}
                 1 => {
                     self.nave.id_destino = planeta.id;
                     self.nave.distancia_al_destino = planeta.distancia;
@@ -110,50 +160,10 @@ impl GameState {
                     enter_para_continuar();
                     return;
                 }
-                _ => {println!("-Escoge una opción válida"); enter_para_continuar(); self.ver_planetas();}
+                _ => {println!("-Escoge una opción válida"); enter_para_continuar(); continue;}
             }
             
         }
     }
-
-    pub fn start(&mut self) {
-        consola::limpiar_consola();
-        loop {
-            println!("===== MISSION CONTROL =====\n");
-            println!("Dia {}", self.nave.dia);
-            println!("{MENU_TEXT}");
-            
-            let mut input = String::new();
-            
-            io::stdin()
-                .read_line(&mut input)
-                .expect("Fallo al leer");
-
-            let input_sano: u32 = match input.trim().parse() {
-                Ok(i) => i,
-                Err(_) => {
-                    println!("-Escribe un número válido-");
-                    consola::enter_para_continuar();
-                    continue;
-                }
-            };
-
-            match input_sano {
-                0 => {println!("===Mision Cancelada==="); break}
-                1 => {self.nave.ver_estado()}
-                2 => {self.nave.ver_tripulacion();}
-                4 => {self.ver_planetas();}
-                5 => {self.nave.informe_mision();}
-                6 => {self.guardar_datos();}
-                7 => {self.cargar_into();}
-                _ => {
-                    println!("-Escribe un número válido-");
-                    consola::enter_para_continuar();
-                    continue
-                }
-            }
-        }
-    }
-
 
 }
