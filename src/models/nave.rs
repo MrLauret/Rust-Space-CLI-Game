@@ -32,6 +32,7 @@ pub struct Nave {
     pub alimento: u32,
     pub escudos: Escudo,
     pub distancia_al_destino: u32,
+    pub id_destino: u32,
     pub tripulantes: Tripulacion,
     pub estado_general: Estado,
     pub dia: u32,
@@ -48,6 +49,7 @@ impl Nave {
             alimento: 100,
             escudos: Escudo::Operativo,
             distancia_al_destino: 0,
+            id_destino: 0,
             tripulantes: Tripulacion::comienzo_tripulacion(),
             estado_general: Estado::Bueno,
             dia: 1,
@@ -116,7 +118,7 @@ impl Nave {
                     return;
                 }
                 self.metal -= metal;
-                self.añadir_tarea(Tarea::Reparar { dia: dia });
+                self.añadir_tarea(Tarea::Reparar { dia: dia + self.dia });
             }
             _ => {
                 println!("Opción no valida");

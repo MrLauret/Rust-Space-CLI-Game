@@ -1,9 +1,8 @@
 use serde::{Serialize, Deserialize};
-use chrono::{DateTime, Local};
 
 #[derive(Serialize, Deserialize, Debug)]
 pub struct Entrada {
-    pub fecha: DateTime<Local>,
+    pub fecha: u32,
     pub descripcion: String
 }
 
@@ -16,9 +15,9 @@ pub trait Informe {
     fn informe_mut(&mut self) -> &mut Vec<Entrada>;
     fn informe(&self) -> &Vec<Entrada>;
 
-    fn entrada(&mut self, descripcion: String) {
+    fn entrada(&mut self, descripcion: String, dia: u32) {
         self.informe_mut().push(Entrada {
-            fecha: Local::now(),
+            fecha: dia,
             descripcion: descripcion }
         );
     }

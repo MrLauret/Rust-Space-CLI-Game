@@ -54,7 +54,6 @@ impl Display for Estado {
     }
 }
 
-
 impl Tripulante {
     pub fn from(nombre: String, id:u32, rol: Rol) -> Tripulante {
         Tripulante {
