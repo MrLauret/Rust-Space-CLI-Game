@@ -48,8 +48,8 @@ impl GameState {
             
             println!("Dia {}", self.nave.dia);
 
-            for notificacion in self.notificaciones.iter() {
-                println!("{notificacion}")
+            for notificacion in self.notificaciones.drain(..) {
+                println!("{notificacion}");
             }
 
             println!("{MENU_TEXT}");
@@ -165,6 +165,11 @@ impl GameState {
             match input_sano {
                 0 => {continue;}
                 1 => {
+                    if planeta.id == self.nave.id_destino {
+                        println!("-No puedes seleccionar el mismo destino 2 veces seguidas");
+                        enter_para_continuar();
+                        return;
+                    }
                     
                     self.nave.id_destino = planeta.id;
                     self.nave.distancia_al_destino = planeta.distancia;
