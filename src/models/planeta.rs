@@ -48,7 +48,7 @@ impl Planeta {
             Temperatura::random(),
             Atmosfera::random(),
             Radiacion::random(),
-            rng.random_range(1..6),
+            rng.random_range(1..7),
             Recurso::random()
         );
         let mut riesgo = 0;

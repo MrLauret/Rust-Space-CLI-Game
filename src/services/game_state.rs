@@ -1,9 +1,10 @@
-use crate::{models::{informes::Informe, nave::Nave}, utils::consola::{enter_para_continuar, limpiar_consola}};
+use crate::{models::{informes::Informe, nave::Nave, planeta::Recurso, tripulante::Estado}, utils::consola::{enter_para_continuar, limpiar_consola}};
 use crate::models::planeta::Planeta;
 use crate::utils::consola;
-use std::{io::{self}};
+use std::{io::{self, Write}, time::Duration};
 use serde::{Serialize, Deserialize};
 
+const COMBUSTIBLE_POR_DIA: u32 = 10;
 const MENU_TEXT: &str =
 "
 1. Dormir
@@ -21,6 +22,7 @@ const MENU_TEXT: &str =
 pub struct GameState {
     pub nave: Nave,
     pub planetas: Vec<Planeta>,
+    pub notificaciones: Vec<String>
 }
 
 impl GameState {
@@ -28,6 +30,7 @@ impl GameState {
         GameState {
             nave: Nave::new(),
             planetas: Planeta::start(),
+            notificaciones: Vec::new()
         }
     }
 
@@ -35,13 +38,18 @@ impl GameState {
         loop {
             consola::limpiar_consola();
             println!("===== MISSION CONTROL =====\n");
-            println!("Dia {}", self.nave.dia);
-
+            
             if self.nave.dias_sin_comer == 3 {
                 println!("LOS TRIPULANTES MURIERON POR FALTA DE ALIMENTO");
                 println!("La misión duró {} días", self.nave.dia);
                 enter_para_continuar();
                 break;
+            }
+            
+            println!("Dia {}", self.nave.dia);
+
+            for notificacion in self.notificaciones.iter() {
+                println!("{notificacion}")
             }
 
             println!("{MENU_TEXT}");
@@ -63,7 +71,7 @@ impl GameState {
 
             match input_sano {
                 0 => {println!("===Mision Cancelada==="); break}
-                1 => {self.nave.dormir()}
+                1 => {self.dormir()}
                 2 => {self.nave.ver_estado()}
                 3 => {self.nave.ver_tripulacion()}
                 4 => {self.nave.consultar_destino()}
@@ -130,7 +138,13 @@ impl GameState {
                 println!("  -{}", recurso)
             }
             println!("-Riesgo calculado:   {}\n", planeta.riesgo);
+            println!("-Combustible requerido para el viaje: {}\n", planeta.distancia * COMBUSTIBLE_POR_DIA);
 
+            if self.nave.tripulantes.ingeniero.estado == Estado::Incapacitado {
+                println!("-El capitan está incapacitado, necesita recuperarse para viajar");
+                enter_para_continuar();
+                return;
+            }
             println!("1. Escoger destino");
             println!("0. Salir");
 
@@ -151,6 +165,7 @@ impl GameState {
             match input_sano {
                 0 => {continue;}
                 1 => {
+                    
                     self.nave.id_destino = planeta.id;
                     self.nave.distancia_al_destino = planeta.distancia;
                     self.nave.mision_info.entrada(
@@ -164,6 +179,47 @@ impl GameState {
             }
             
         }
+    }
+
+    pub fn dormir(&mut self) {
+        limpiar_consola();
+        print!("Durmiendo\n");
+        io::stdout().flush().unwrap();
+        for _ in 0..3 {
+            std::thread::sleep(Duration::from_millis(500));
+            print!(". ");
+            io::stdout().flush().unwrap();
+        }
+        std::thread::sleep(Duration::from_millis(250));
+        limpiar_consola();
+        self.nave.dia += 1;
+        if self.nave.distancia_al_destino > 0 {
+            self.nave.distancia_al_destino -= 1;
+            self.nave.combustible -= COMBUSTIBLE_POR_DIA;
+        } else if self.nave.id_destino != 0 {
+            let destino = self.planetas.iter().find(|r| r.id == self.nave.id_destino).unwrap();
+            for recurso in destino.recursos.iter() {
+                match recurso {
+                    Recurso::Alimento => {
+                        let found = rand::random_range(50..100);
+                        self.nave.alimento += found;
+                        self.notificaciones.push(format!("Encontraste {} de alimento", found));
+                    }
+                    Recurso::Combustible => {
+                        let found = rand::random_range(30..60);
+                        self.nave.combustible += found;
+                        self.notificaciones.push(format!("Encontraste {} de combustible", found));
+                    }
+                    Recurso::Minerales => {
+                        let found = rand::random_range(20..40);
+                        self.nave.metal += found;
+                        self.notificaciones.push(format!("Encontraste {} de metal", found));
+                    }
+                }
+            }
+        }
+        self.nave.comer();
+
     }
 
 }

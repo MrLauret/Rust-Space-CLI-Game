@@ -1,10 +1,12 @@
 use crate::models::tripulante::{Tripulacion};
 use crate::models::tripulante::Estado::{self as EstadoTripulante};
+use crate::models::informes::{Informe, MisionInfo};
 use crate::utils::consola::{enter_para_continuar, limpiar_consola};
 use serde::{Serialize, Deserialize};
 use std::{io};
-use std::{io::{Write}, time::Duration};
-use crate::models::informes::{Informe, MisionInfo};
+use core::ops::Range;
+
+const RANGO_HAMBRE_TRIPULANTES: Range<u32> = 15..30;
 
 #[derive(Serialize, Deserialize, Debug)]
 pub enum Estado {
@@ -27,7 +29,7 @@ pub enum Tarea {
 
 #[derive(Serialize, Deserialize, Debug)]
 pub struct Nave {
-    pub combustible: u8,
+    pub combustible: u32,
     pub integridad: u8,
     pub metal: u32,
     pub alimento: u32,
@@ -61,12 +63,12 @@ impl Nave {
         }
     }
 
-    fn comer(&mut self) {
+    pub fn comer(&mut self) {
         if self.alimento == 0 {
             self.dias_sin_comer += 1;
             return;
         }
-        let hambre_tripulantes = rand::random_range(15..=30);
+        let hambre_tripulantes = rand::random_range(RANGO_HAMBRE_TRIPULANTES);
         if self.alimento < hambre_tripulantes {
             self.alimento = 0;
             self.dias_sin_comer = 0
@@ -74,24 +76,6 @@ impl Nave {
             self.alimento -= hambre_tripulantes;
             self.dias_sin_comer = 0
         }
-    }
-
-    pub fn dormir(&mut self) {
-        limpiar_consola();
-        print!("Durmiendo\n");
-        io::stdout().flush().unwrap();
-        for _ in 0..3 {
-            std::thread::sleep(Duration::from_secs(1));
-            print!(". ");
-            io::stdout().flush().unwrap();
-        }
-        std::thread::sleep(Duration::from_secs(1));
-        limpiar_consola();
-        self.dia += 1;
-        if self.distancia_al_destino != 0 {
-            self.distancia_al_destino -= 1;
-        }
-        self.comer();
     }
 
     pub fn consultar_destino(&self) {
