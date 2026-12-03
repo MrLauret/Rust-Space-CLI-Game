@@ -1,5 +1,4 @@
 use crate::models::evento::Evento;
-use crate::models::nave::Posicionamiento::{Orbita, Tierra};
 use crate::models::tripulante::{Tripulacion};
 use crate::models::tripulante::Estado::{self as EstadoTripulante};
 use crate::models::informes::{Informe, MisionInfo};
@@ -43,6 +42,7 @@ pub struct Nave {
     pub metal: u32,
     pub alimento: u32,
     pub dias_sin_comer: u32,
+    pub dias_en_destino: u32,
     pub escudos: Escudo,
     pub distancia_al_destino: u32,
     pub posicionamiento: Posicionamiento,
@@ -64,6 +64,7 @@ impl Nave {
             dias_sin_comer: 0,
             escudos: Escudo::Operativo,
             distancia_al_destino: 0,
+            dias_en_destino: 0,
             posicionamiento: Posicionamiento::Espacio,
             id_destino: 0,
             tripulantes: Tripulacion::comienzo_tripulacion(),
@@ -73,6 +74,25 @@ impl Nave {
             mision_info: MisionInfo::new(),
             notificaciones: Vec::new()
         }
+    }
+
+    pub fn cambiar_posicionamiento(&mut self) {
+        if self.combustible < 5 {
+            self.notificaciones.push("-No tienes suficiente combustible para cambiar posicionamiento".to_string());
+            return;
+        }
+        match self.posicionamiento {
+            Posicionamiento::Orbita => {
+                self.posicionamiento = Posicionamiento::Tierra;
+                self.mision_info.entrada("Aterrizaje realizado".to_string(), self.dia);
+            },
+            Posicionamiento::Tierra => {
+                self.posicionamiento = Posicionamiento::Orbita;
+                self.mision_info.entrada("Cambio de posicionamiento".to_string(), self.dia);
+            },
+            Posicionamiento::Espacio => {return}
+        }
+        self.combustible -= 5;
     }
 
     pub fn evento(&mut self, evento: Evento) {
@@ -188,6 +208,12 @@ impl Nave {
         match input_fixed {
             0 => {limpiar_consola(); return}
             1 => {
+                let metal_base = match self.estado_general {
+                    Estado::Bueno => 50,
+                    Estado::Medio => 75,
+                    Estado::Malo => 100,
+                    Estado::Destruida => 9999
+                };
                 if self.tripulantes.ingeniero.estado == EstadoTripulante::Ocupado {
                     println!("-El ingeniero ya está reparando");
                     enter_para_continuar();
@@ -195,9 +221,9 @@ impl Nave {
                     return;
                 }
                 let (dia, metal) = if self.tripulantes.ingeniero.estado == EstadoTripulante::Incapacitado {
-                    (5, 75)
+                    (5, metal_base)
                 } else {
-                    (2, 50)
+                    (2, metal_base * 1.25 as u32)
                 };
                 if metal > self.metal {
                     println!("-No tienes metal suficiente para reparar");
@@ -205,6 +231,7 @@ impl Nave {
                     return;
                 }
                 self.metal -= metal;
+                self.tripulantes.ingeniero.estado = EstadoTripulante::Ocupado;
                 self.añadir_tarea(Tarea::Reparar { dia: dia + self.dia });
             }
             _ => {

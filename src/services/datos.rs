@@ -81,6 +81,12 @@ impl GameState {
             Ok(v) => v
         };
 
+        if partidas.is_empty() {
+            println!("No hay partidas guardadas");
+            consola::enter_para_continuar();
+            return;
+        }
+
         loop {
             let mut count = 0;
             consola::limpiar_consola();
@@ -108,6 +114,12 @@ impl GameState {
 
             if input_sano == 0 {
                 return;
+            }
+
+            if input_sano as usize > partidas.len() {
+                println!("-Selecciona un número entre 1 y {}", partidas.len());
+                consola::enter_para_continuar();
+                continue;
             }
 
             partida = input_sano;

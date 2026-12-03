@@ -6,15 +6,13 @@ use serde::{Serialize, Deserialize};
 
 const COMBUSTIBLE_POR_DIA: u32 = 10;
 const MENU_TEXT: &str =
-"
-1. Dormir
-2. Ver informe nave
-3. Ver tripulación
-4. Consultar destino
-5. Consultar planetas
-6. Informe de la misión
-7. Guardar partida
-8. Cargar partida
+"3. Ver informe nave
+4. Ver tripulación
+5. Consultar destino
+6. Consultar planetas
+7. Informe de la misión
+8. Guardar partida
+9. Cargar partida
 0. Salir
 ";
 
@@ -29,6 +27,62 @@ impl GameState {
         GameState {
             nave: Nave::new(),
             planetas: Planeta::start(),
+        }
+    }
+
+    pub fn start(&mut self) {
+        loop {
+            consola::limpiar_consola();
+            println!("===== MISSION CONTROL =====\n");
+            println!("Dia {}", self.nave.dia);
+            if self.check_muerte() {
+                break;
+            }
+            for notificacion in self.nave.notificaciones.drain(..) {
+                println!("{notificacion}");
+            }
+            println!("1. Dormir");
+            if self.nave.posicionamiento == Posicionamiento::Orbita {
+                println!("2. Aterrizar (5 combustible)");
+            } else if self.nave.posicionamiento == Posicionamiento::Tierra {
+                println!("2. Entrar en órbita (5 combustible)");
+            } else {
+                println!("2. No disponible (No estás en órbita ni en tierra)");
+            }
+            print!("{MENU_TEXT}");
+            
+            let mut input = String::new();
+            
+            io::stdin()
+                .read_line(&mut input)
+                .expect("Fallo al leer");
+
+            let input_sano: u32 = match input.trim().parse() {
+                Ok(i) => i,
+                Err(_) => {
+                    println!("-Escribe un número válido-");
+                    consola::enter_para_continuar();
+                    continue;
+                }
+            };
+
+            match input_sano {
+                0 => {println!("===Mision Cancelada==="); break}
+                1 => {self.dormir()}
+                2 => {self.nave.cambiar_posicionamiento()}
+                3 => {self.nave.ver_estado()}
+                4 => {self.nave.ver_tripulacion()}
+                5 => {self.nave.consultar_destino()}
+                6 => {self.ver_planetas()}
+                7 => {self.nave.informe_mision()}
+                8 => {self.guardar_datos()}
+                9 => {self.cargar_into()}
+                _ => {
+                    println!("-Escribe un número válido-");
+                    consola::enter_para_continuar();
+                    continue
+                }
+            }
         }
     }
 
@@ -49,57 +103,7 @@ impl GameState {
         false
     }
 
-    pub fn start(&mut self) {
-        loop {
-            consola::limpiar_consola();
-            println!("===== MISSION CONTROL =====\n");
-            println!("Dia {}", self.nave.dia);
-
-            if self.check_muerte() {
-                break;
-            }
-
-            for notificacion in self.nave.notificaciones.drain(..) {
-                println!("{notificacion}");
-            }
-
-            println!("{MENU_TEXT}");
-            
-            let mut input = String::new();
-            
-            io::stdin()
-                .read_line(&mut input)
-                .expect("Fallo al leer");
-
-            let input_sano: u32 = match input.trim().parse() {
-                Ok(i) => i,
-                Err(_) => {
-                    println!("-Escribe un número válido-");
-                    consola::enter_para_continuar();
-                    continue;
-                }
-            };
-
-            match input_sano {
-                0 => {println!("===Mision Cancelada==="); break}
-                1 => {self.dormir()}
-                2 => {self.nave.ver_estado()}
-                3 => {self.nave.ver_tripulacion()}
-                4 => {self.nave.consultar_destino()}
-                5 => {self.ver_planetas()}
-                6 => {self.nave.informe_mision()}
-                7 => {self.guardar_datos()}
-                8 => {self.cargar_into()}
-                _ => {
-                    println!("-Escribe un número válido-");
-                    consola::enter_para_continuar();
-                    continue
-                }
-            }
-        }
-    }
-
-    pub fn ver_planetas(&mut self) {
+    fn ver_planetas(&mut self) {
         loop {
             limpiar_consola();
             println!("===PLANETAS DISPONIBLES===");
@@ -131,7 +135,7 @@ impl GameState {
                 _ => {}
             };
 
-            let Some(planeta) = self.planetas.iter().find(|p| p.id == input_sano) else {
+            let Some(planeta) = self.planetas.iter_mut().find(|p| p.id == input_sano) else {
                 println!("-Planeta no encontrado");
                 enter_para_continuar();
                 return;
@@ -151,7 +155,7 @@ impl GameState {
             println!("-Riesgo calculado:   {}\n", planeta.riesgo);
             println!("-Combustible requerido para el viaje: {}\n", planeta.distancia * COMBUSTIBLE_POR_DIA);
 
-            if self.nave.tripulantes.ingeniero.estado == Estado::Incapacitado {
+            if self.nave.tripulantes.capitan.estado == Estado::Incapacitado {
                 println!("-El capitan está incapacitado, necesita recuperarse para viajar");
                 enter_para_continuar();
                 return;
@@ -186,7 +190,14 @@ impl GameState {
                         enter_para_continuar();
                         return;
                     }
-
+                    if self.nave.combustible < planeta.distancia * COMBUSTIBLE_POR_DIA {
+                        println!("-No tienes suficiente combustible para viajar a este planeta");
+                        enter_para_continuar();
+                        return;
+                    }
+                    if self.nave.id_destino != 0 {
+                        planeta.saqueado = false;
+                    }
                     self.nave.id_destino = planeta.id;
                     self.nave.distancia_al_destino = planeta.distancia;
                     self.nave.posicionamiento = Posicionamiento::Espacio;
@@ -216,21 +227,25 @@ impl GameState {
         limpiar_consola();
         self.nave.comer();
         self.nave.dia += 1;
+        if self.nave.id_destino == 0 {
+            return;
+        }
+        let destino = self.planetas.iter_mut().find(|r| r.id == self.nave.id_destino).unwrap();
         if self.nave.distancia_al_destino > 0 {
             self.nave.distancia_al_destino -= 1;
             self.nave.combustible -= COMBUSTIBLE_POR_DIA;
-        } else if self.nave.id_destino == 0 {
-            return;
         }
-        let destino = self.planetas.iter().find(|r| r.id == self.nave.id_destino).unwrap();
         if self.nave.distancia_al_destino == 0 {
-            self.nave.id_destino = 0;
+            self.nave.dias_en_destino = 0;
             self.nave.distancia_al_destino = 0;
             self.nave.mision_info.entrada(
                 format!("Llegaste a la orbita del planeta {}", destino.id),
                 self.nave.dia);
             self.nave.posicionamiento = Posicionamiento::Orbita;
             self.nave.notificaciones.push(format!("Llegaste a la orbita del planeta {}", destino.id));
+            self.nave.dias_en_destino += 1;
+        }
+        if self.nave.distancia_al_destino == 0 && self.nave.posicionamiento == Posicionamiento::Tierra && !destino.saqueado {
             for recurso in destino.recursos.iter() {
                 match recurso {
                     Recurso::Alimento => {
@@ -250,8 +265,9 @@ impl GameState {
                     }
                 }
             }
+            destino.saqueado = true;
         }
-        let evento_rng = match Evento::random() {
+        let evento_rng = match Evento::random(destino.riesgo) {
             Some(v) => v,
             None => {return;}
         };

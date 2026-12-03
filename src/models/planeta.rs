@@ -32,6 +32,7 @@ pub enum Recurso {
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct Planeta {
     pub id: u32,
+    pub saqueado: bool,
     pub atmosfera: Atmosfera,
     pub temperatura: Temperatura,
     pub radiación: Radiacion,
@@ -60,6 +61,7 @@ impl Planeta {
         Planeta {
             id: 0,
             temperatura: temperatura,
+            saqueado: false,
             atmosfera: atmosfera,
             radiación: radiación,
             distancia: distancia,
