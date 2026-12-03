@@ -42,7 +42,6 @@ pub struct Nave {
     pub metal: u32,
     pub alimento: u32,
     pub dias_sin_comer: u32,
-    pub dias_en_destino: u32,
     pub escudos: Escudo,
     pub distancia_al_destino: u32,
     pub posicionamiento: Posicionamiento,
@@ -64,7 +63,6 @@ impl Nave {
             dias_sin_comer: 0,
             escudos: Escudo::Operativo,
             distancia_al_destino: 0,
-            dias_en_destino: 0,
             posicionamiento: Posicionamiento::Espacio,
             id_destino: 0,
             tripulantes: Tripulacion::comienzo_tripulacion(),
@@ -93,6 +91,33 @@ impl Nave {
             Posicionamiento::Espacio => {return}
         }
         self.combustible -= 5;
+    }
+
+    pub fn proceso_tareas(&mut self) {
+        for tarea in self.lista_tareas.clone() {
+            match tarea {
+                Tarea::Curar {nombre, dia} => {
+                    if dia == self.dia {
+                        self.notificaciones.push(format!("El tripulante {} ha sido curado", nombre));
+                        match nombre.as_str() {
+                            "Médico Medicalez" => self.tripulantes.medico.estado = EstadoTripulante::Activo,
+                            "John I. Gieneria" => self.tripulantes.ingeniero.estado = EstadoTripulante::Activo,
+                            "Doctor Zomboss" => self.tripulantes.capitan.estado = EstadoTripulante::Activo,
+                            _ => {}
+                        }
+                        self.mision_info.entrada(format!("El tripulante {} ha sido curado", nombre), self.dia);
+                    }
+                },
+                Tarea::Reparar {dia} => {
+                    if dia == self.dia {
+                        self.notificaciones.push("La nave ha sido reparada".to_string());
+                        self.estado_general = Estado::Bueno;
+                        self.mision_info.entrada("La nave ha sido reparada".to_string(), self.dia);
+                        self.tripulantes.ingeniero.estado = EstadoTripulante::Activo;
+                    }
+                }
+            }
+        }
     }
 
     pub fn evento(&mut self, evento: Evento) {

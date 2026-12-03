@@ -227,6 +227,7 @@ impl GameState {
         limpiar_consola();
         self.nave.comer();
         self.nave.dia += 1;
+        self.nave.proceso_tareas();
         if self.nave.id_destino == 0 {
             return;
         }
@@ -235,15 +236,13 @@ impl GameState {
             self.nave.distancia_al_destino -= 1;
             self.nave.combustible -= COMBUSTIBLE_POR_DIA;
         }
-        if self.nave.distancia_al_destino == 0 {
-            self.nave.dias_en_destino = 0;
+        if self.nave.posicionamiento == Posicionamiento::Espacio && self.nave.distancia_al_destino == 0 {
             self.nave.distancia_al_destino = 0;
             self.nave.mision_info.entrada(
                 format!("Llegaste a la orbita del planeta {}", destino.id),
                 self.nave.dia);
             self.nave.posicionamiento = Posicionamiento::Orbita;
             self.nave.notificaciones.push(format!("Llegaste a la orbita del planeta {}", destino.id));
-            self.nave.dias_en_destino += 1;
         }
         if self.nave.distancia_al_destino == 0 && self.nave.posicionamiento == Posicionamiento::Tierra && !destino.saqueado {
             for recurso in destino.recursos.iter() {
