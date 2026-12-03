@@ -1,4 +1,4 @@
-use crate::{models::{informes::Informe, nave::Nave, planeta::Recurso, tripulante::Estado}, utils::consola::{enter_para_continuar, limpiar_consola}};
+use crate::{models::{evento::Evento, informes::Informe, nave::{Estado as NaveEstado, Nave, Posicionamiento}, planeta::Recurso, tripulante::Estado}, utils::consola::{enter_para_continuar, limpiar_consola}};
 use crate::models::planeta::Planeta;
 use crate::utils::consola;
 use std::{io::{self, Write}, time::Duration};
@@ -22,7 +22,6 @@ const MENU_TEXT: &str =
 pub struct GameState {
     pub nave: Nave,
     pub planetas: Vec<Planeta>,
-    pub notificaciones: Vec<String>
 }
 
 impl GameState {
@@ -30,25 +29,37 @@ impl GameState {
         GameState {
             nave: Nave::new(),
             planetas: Planeta::start(),
-            notificaciones: Vec::new()
         }
+    }
+
+    fn check_muerte(&self) -> bool {
+        if self.nave.dias_sin_comer == 3 {
+            println!("LOS TRIPULANTES MURIERON POR FALTA DE ALIMENTO");
+            println!("La misión duró {} días", self.nave.dia);
+            enter_para_continuar();
+            return true
+        }
+        if self.nave.estado_general == NaveEstado::Destruida {
+            println!("TU NAVE A EXPLOTADO");
+            println!("La misión duró {} días", self.nave.dia);
+            enter_para_continuar();
+            return true
+        }
+
+        false
     }
 
     pub fn start(&mut self) {
         loop {
             consola::limpiar_consola();
             println!("===== MISSION CONTROL =====\n");
-            
-            if self.nave.dias_sin_comer == 3 {
-                println!("LOS TRIPULANTES MURIERON POR FALTA DE ALIMENTO");
-                println!("La misión duró {} días", self.nave.dia);
-                enter_para_continuar();
-                break;
-            }
-            
             println!("Dia {}", self.nave.dia);
 
-            for notificacion in self.notificaciones.drain(..) {
+            if self.check_muerte() {
+                break;
+            }
+
+            for notificacion in self.nave.notificaciones.drain(..) {
                 println!("{notificacion}");
             }
 
@@ -170,9 +181,15 @@ impl GameState {
                         enter_para_continuar();
                         return;
                     }
-                    
+                    if self.nave.posicionamiento == Posicionamiento::Tierra {
+                        println!("-No puedes cambiar destino si no estás en el espacio");
+                        enter_para_continuar();
+                        return;
+                    }
+
                     self.nave.id_destino = planeta.id;
                     self.nave.distancia_al_destino = planeta.distancia;
+                    self.nave.posicionamiento = Posicionamiento::Espacio;
                     self.nave.mision_info.entrada(
                         format!("Planeta {} escogido como destino", planeta.id),
                         self.nave.dia);
@@ -197,34 +214,47 @@ impl GameState {
         }
         std::thread::sleep(Duration::from_millis(250));
         limpiar_consola();
+        self.nave.comer();
         self.nave.dia += 1;
         if self.nave.distancia_al_destino > 0 {
             self.nave.distancia_al_destino -= 1;
             self.nave.combustible -= COMBUSTIBLE_POR_DIA;
-        } else if self.nave.id_destino != 0 {
-            let destino = self.planetas.iter().find(|r| r.id == self.nave.id_destino).unwrap();
+        } else if self.nave.id_destino == 0 {
+            return;
+        }
+        let destino = self.planetas.iter().find(|r| r.id == self.nave.id_destino).unwrap();
+        if self.nave.distancia_al_destino == 0 {
+            self.nave.id_destino = 0;
+            self.nave.distancia_al_destino = 0;
+            self.nave.mision_info.entrada(
+                format!("Llegaste a la orbita del planeta {}", destino.id),
+                self.nave.dia);
+            self.nave.posicionamiento = Posicionamiento::Orbita;
+            self.nave.notificaciones.push(format!("Llegaste a la orbita del planeta {}", destino.id));
             for recurso in destino.recursos.iter() {
                 match recurso {
                     Recurso::Alimento => {
                         let found = rand::random_range(50..100);
                         self.nave.alimento += found;
-                        self.notificaciones.push(format!("Encontraste {} de alimento", found));
+                        self.nave.notificaciones.push(format!("Encontraste {} de alimento", found));
                     }
                     Recurso::Combustible => {
                         let found = rand::random_range(30..60);
                         self.nave.combustible += found;
-                        self.notificaciones.push(format!("Encontraste {} de combustible", found));
+                        self.nave.notificaciones.push(format!("Encontraste {} de combustible", found));
                     }
                     Recurso::Minerales => {
                         let found = rand::random_range(20..40);
                         self.nave.metal += found;
-                        self.notificaciones.push(format!("Encontraste {} de metal", found));
+                        self.nave.notificaciones.push(format!("Encontraste {} de metal", found));
                     }
                 }
             }
         }
-        self.nave.comer();
-
+        let evento_rng = match Evento::random() {
+            Some(v) => v,
+            None => {return;}
+        };
+        self.nave.evento(evento_rng);
     }
-
 }

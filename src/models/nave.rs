@@ -1,3 +1,5 @@
+use crate::models::evento::Evento;
+use crate::models::nave::Posicionamiento::{Orbita, Tierra};
 use crate::models::tripulante::{Tripulacion};
 use crate::models::tripulante::Estado::{self as EstadoTripulante};
 use crate::models::informes::{Informe, MisionInfo};
@@ -8,11 +10,19 @@ use core::ops::Range;
 
 const RANGO_HAMBRE_TRIPULANTES: Range<u32> = 15..30;
 
-#[derive(Serialize, Deserialize, Debug)]
+#[derive(Serialize, Deserialize, Debug, PartialEq)]
+pub enum Posicionamiento {
+    Orbita,
+    Tierra,
+    Espacio
+}
+
+#[derive(Serialize, Deserialize, Debug, PartialEq)]
 pub enum Estado {
     Bueno,
     Medio,
-    Malo
+    Malo,
+    Destruida
 }
 
 #[derive(Serialize, Deserialize, Debug)]
@@ -30,36 +40,86 @@ pub enum Tarea {
 #[derive(Serialize, Deserialize, Debug)]
 pub struct Nave {
     pub combustible: u32,
-    pub integridad: u8,
     pub metal: u32,
     pub alimento: u32,
     pub dias_sin_comer: u32,
     pub escudos: Escudo,
     pub distancia_al_destino: u32,
+    pub posicionamiento: Posicionamiento,
     pub id_destino: u32,
     pub tripulantes: Tripulacion,
     pub estado_general: Estado,
     pub dia: u32,
     pub lista_tareas: Vec<Tarea>,
     pub mision_info: MisionInfo,
+    pub notificaciones: Vec<String>
 }
 
 impl Nave {
     pub fn new() -> Nave {
         Nave {
             combustible: 100,
-            integridad: 100,
             metal: 0,
             alimento: 100,
             dias_sin_comer: 0,
             escudos: Escudo::Operativo,
             distancia_al_destino: 0,
+            posicionamiento: Posicionamiento::Espacio,
             id_destino: 0,
             tripulantes: Tripulacion::comienzo_tripulacion(),
             estado_general: Estado::Bueno,
             dia: 1,
             lista_tareas: Vec::new(),
             mision_info: MisionInfo::new(),
+            notificaciones: Vec::new()
+        }
+    }
+
+    pub fn evento(&mut self, evento: Evento) {
+        let mut paso_algo = false;
+        if self.posicionamiento == Posicionamiento::Orbita && evento == Evento::ChoqueAsteroide {
+            paso_algo = true;
+            self.notificaciones.push("Un asteroide golpeó tu nave".to_string());
+            self.mision_info.entrada("Asteroide golpeó la nave".to_string(), self.dia);
+        }
+        if self.posicionamiento == Posicionamiento::Tierra && evento == Evento::Tormenta {
+            paso_algo = true;
+            self.notificaciones.push("Una tormenta golpeó tu nave".to_string());
+            self.mision_info.entrada("Tormeta golpeó la nave".to_string(), self.dia);
+        }
+        if self.posicionamiento == Posicionamiento::Tierra && evento == Evento::AtaqueAlien {
+            paso_algo = true;
+            self.notificaciones.push("Un grupo alienigena atacó a tu nave".to_string());
+            self.mision_info.entrada("Grupo alienigena atacó a la nave".to_string(), self.dia);
+        }
+        if paso_algo {
+            let daño_trip = rand::random_range(0..=6);
+            self.estado_general = match self.estado_general {
+                Estado::Bueno => Estado::Medio,
+                Estado::Medio => Estado::Malo,
+                Estado::Malo => Estado::Destruida,
+                Estado::Destruida => {Estado::Destruida}
+            };
+            match daño_trip {
+                1 => {
+                    self.notificaciones.push("El médico fué incapacitado".to_string());
+                    self.tripulantes.medico.estado = EstadoTripulante::Incapacitado;
+                    self.mision_info.entrada(format!("El médico fué incapacitado"), self.dia);
+                }
+                2 => {
+                    self.notificaciones.push("El ingeniero fué incapacitado".to_string());
+                    self.tripulantes.ingeniero.estado = EstadoTripulante::Incapacitado;
+                    self.mision_info.entrada(format!("El ingeniero fué incapacitado"), self.dia);
+                }
+                3 => {
+                    self.notificaciones.push("El capitán fué incapacitado".to_string());
+                    self.tripulantes.capitan.estado = EstadoTripulante::Incapacitado;
+                    self.mision_info.entrada(format!("El capitán fué incapacitado"), self.dia);
+                }
+                _ => {}
+            }
+            self.notificaciones.push(format!("El estado de tu nave bajó a {}", self.estado_general));
+            self.mision_info.entrada(format!("El estado de tu nave bajó a {}", self.estado_general), self.dia);   
         }
     }
 
@@ -93,7 +153,6 @@ impl Nave {
         println!("-Combustible:    {}", self.combustible);
         println!("-Alimento:       {}", self.alimento);
         println!("-Metal:          {}", self.metal);
-        println!("-Integridad:     {}", self.integridad);
         println!("-Estado general: {}\n", self.estado_general);
 
         match self.tripulantes.ingeniero.estado {
@@ -300,6 +359,7 @@ impl std::fmt::Display for Estado {
             Estado::Bueno => write!(f, "Bueno"),
             Estado::Medio => write!(f, "Medio"),
             Estado::Malo => write!(f, "Malo"),
+            Estado::Destruida => write!(f, "Destruida")
         }
     }
 }
